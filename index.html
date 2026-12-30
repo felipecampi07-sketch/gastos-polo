@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0d0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Polo">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Polo Gastos</title>
+<style>
+/* ── Variables ─────────────────────────────────────────────── */
+:root {
+  --bg:        #0d0d0d;
+  --surface:   #191919;
+  --surface2:  #242424;
+  --border:    #2e2e2e;
+  --text:      #f0f0f0;
+  --text2:     #777;
+  --accent:    #6C8EFF;
+  --accent-d:  rgba(108,142,255,.13);
+  --danger:    #FF5555;
+  --income:    #4DFFA0;
+  --expense:   #FF7070;
+  --radius:    16px;
+  --nav-h:     72px;
+  --safe-b:    env(safe-area-inset-bottom, 0px);
+}
+
+/* ── Reset ─────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; overflow: hidden; }
+button { border: none; background: none; cursor: pointer; color: inherit; font: inherit; }
+input, select, textarea { background: var(--surface2); border: 1px solid var(--border); color: var(--text); font: inherit; border-radius: 12px; padding: 12px 14px; width: 100%; outline: none; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+a { color: inherit; text-decoration: none; }
+
+/* ── Layout ────────────────────────────────────────────────── */
+#app { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+.screen {
+  display: none;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(var(--nav-h) + var(--safe-b) + 8px);
+}
+.screen.active { display: block; }
+.screen.no-nav { padding-bottom: calc(var(--safe-b) + 24px); }
+
+/* ── Bottom Nav ────────────────────────────────────────────── */
+#nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  height: calc(var(--nav-h) + var(--safe-b));
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-around;
+  padding-bottom: var(--safe-b);
+  z-index: 100;
+}
+.nav-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  flex: 1; padding: 8px 0; color: var(--text2); font-size: 11px;
+  transition: color .2s;
+}
+.nav-btn svg { width: 24px; height: 24px; }
+.nav-btn.active { color: var(--accent); }
+.nav-btn.active .nav-icon-wrap { background: var(--accent-d); border-radius: 20px; padding: 2px 12px; }
+
+#fab {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 16px rgba(108,142,255,.4);
+  font-size: 28px; line-height: 1;
+  transition: transform .15s;
+  margin-bottom: 4px;
+}
+#fab:active { transform: scale(.93); }
+
+/* ── Setup Screen ──────────────────────────────────────────── */
+#setup {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  min-height: 100dvh; padding: 32px 24px;
+  gap: 20px; text-align: center;
+}
+#setup .polo-big { margin-bottom: 8px; }
+#setup h1 { font-size: 26px; font-weight: 700; }
+#setup p { color: var(--text2); font-size: 14px; line-height: 1.6; }
+.setup-card {
+  background: var(--surface); border-radius: var(--radius);
+  padding: 24px; width: 100%; max-width: 400px;
+  display: flex; flex-direction: column; gap: 14px; text-align: left;
+}
+.setup-card label { font-size: 12px; color: var(--text2); text-transform: uppercase; letter-spacing: .5px; margin-bottom: -6px; display: block; }
+.btn-primary {
+  background: var(--accent); color: #fff;
+  border-radius: 100px; padding: 14px; font-size: 16px; font-weight: 600;
+  width: 100%; text-align: center;
+  transition: opacity .2s;
+}
+.btn-primary:active { opacity: .8; }
+.btn-secondary {
+  background: var(--surface2); color: var(--text2);
+  border-radius: 100px; padding: 14px; font-size: 15px; font-weight: 500;
+  width: 100%; text-align: center;
+}
+
+/* ── Home Screen ───────────────────────────────────────────── */
+#home .hero {
+  background: linear-gradient(160deg, #111827 0%, #1a2540 100%);
+  padding: 24px 20px 32px;
+  position: relative;
+}
+#home .hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.month-nav { display: flex; align-items: center; gap: 8px; }
+.month-nav button { color: var(--text2); font-size: 20px; padding: 4px 8px; }
+.month-label { font-size: 15px; font-weight: 500; color: var(--text2); }
+.balance-label { font-size: 12px; color: rgba(255,255,255,.5); margin-bottom: 4px; }
+.balance-amount { font-size: 42px; font-weight: 700; letter-spacing: -1px; }
+.balance-amount.positive { color: var(--income); }
+.balance-amount.negative { color: var(--expense); }
+.balance-amount.zero { color: var(--text); }
+.balance-eye { background: none; border: none; color: rgba(255,255,255,.4); font-size: 18px; margin-left: 8px; vertical-align: middle; }
+.balance-sub { display: flex; gap: 20px; margin-top: 12px; }
+.balance-sub-item { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; }
+.dot.income { background: var(--income); }
+.dot.expense { background: var(--expense); }
+
+.section-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px 8px; }
+.section-title { font-size: 15px; font-weight: 600; }
+.section-link { font-size: 13px; color: var(--accent); }
+
+/* ── Movimiento Item ───────────────────────────────────────── */
+.mov-list { padding: 0 12px; display: flex; flex-direction: column; gap: 2px; }
+.mov-item {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--surface); border-radius: 12px;
+  padding: 12px 14px; cursor: pointer;
+  transition: background .15s;
+}
+.mov-item:active { background: var(--surface2); }
+.mov-emoji { width: 40px; height: 40px; border-radius: 50%; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.mov-info { flex: 1; min-width: 0; }
+.mov-cat { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mov-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.mov-monto { font-size: 16px; font-weight: 600; }
+.mov-monto.gasto { color: var(--expense); }
+.mov-monto.ingreso { color: var(--income); }
+
+.empty-state {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 48px 24px; gap: 12px; text-align: center;
+}
+.empty-state p { color: var(--text2); font-size: 14px; }
+.empty-state .btn-primary { max-width: 220px; }
+
+/* ── Activity Screen ───────────────────────────────────────── */
+#activity .search-bar {
+  padding: 12px 16px;
+  position: sticky; top: 0; background: var(--bg); z-index: 10;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.search-wrap { position: relative; }
+.search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text2); }
+.search-wrap input { padding-left: 38px; }
+.filter-pills { display: flex; gap: 6px; }
+.pill {
+  padding: 6px 14px; border-radius: 100px; font-size: 13px;
+  background: var(--surface); border: 1px solid var(--border);
+  color: var(--text2); cursor: pointer;
+}
+.pill.active { background: var(--accent-d); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+/* ── Form Screen ───────────────────────────────────────────── */
+#form-screen {
+  display: none;
+  position: fixed; inset: 0; z-index: 200;
+  background: var(--bg);
+  flex-direction: column;
+  overflow-y: auto;
+}
+#form-screen.active { display: flex; }
+
+.form-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px;
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
+  position: sticky; top: 0; background: var(--bg); z-index: 10;
+  border-bottom: 1px solid var(--border);
+}
+.form-title { font-size: 17px; font-weight: 600; }
+.btn-save {
+  background: var(--accent); color: #fff;
+  border-radius: 100px; padding: 8px 20px; font-size: 14px; font-weight: 600;
+}
+.btn-close { color: var(--text2); font-size: 20px; padding: 4px; }
+
+.toggle-pill {
+  display: flex; background: var(--surface); border-radius: 100px;
+  padding: 3px; margin: 16px 20px 0;
+}
+.toggle-pill button {
+  flex: 1; padding: 10px; border-radius: 100px; font-size: 15px; font-weight: 500;
+  color: var(--text2); transition: all .2s;
+}
+.toggle-pill button.active { background: var(--accent); color: #fff; }
+
+.amount-block {
+  margin: 20px; background: var(--surface); border-radius: var(--radius); padding: 16px;
+  display: flex; align-items: center; gap: 12px;
+}
+.amount-currency { font-size: 16px; font-weight: 700; color: var(--text2); }
+.amount-input {
+  flex: 1; background: none; border: none; font-size: 36px; font-weight: 700;
+  color: var(--text); text-align: right; padding: 0;
+}
+.amount-input:focus { border: none; outline: none; }
+
+.form-fields { padding: 0 20px; display: flex; flex-direction: column; gap: 12px; }
+.form-fields label { font-size: 12px; color: var(--text2); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 2px; display: block; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+select option { background: #242424; }
+
+/* ── More Screen ───────────────────────────────────────────── */
+.more-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px; }
+.more-card {
+  background: var(--surface); border-radius: var(--radius); padding: 20px 16px;
+  display: flex; flex-direction: column; gap: 10px; cursor: pointer;
+  transition: background .15s;
+}
+.more-card:active { background: var(--surface2); }
+.more-icon { font-size: 28px; }
+.more-card h3 { font-size: 15px; font-weight: 600; }
+.more-card p { font-size: 12px; color: var(--text2); }
+
+.more-list { margin: 0 16px; border-radius: var(--radius); overflow: hidden; }
+.more-list-item {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--surface); padding: 14px 16px; cursor: pointer;
+  border-bottom: 1px solid var(--border);
+  transition: background .15s;
+}
+.more-list-item:last-child { border-bottom: none; }
+.more-list-item:active { background: var(--surface2); }
+.more-list-icon { font-size: 20px; }
+.more-list-item span { flex: 1; font-size: 15px; }
+.more-list-chevron { color: var(--text2); }
+
+/* ── Subscreen (categorías, medios, etc) ───────────────────── */
+.sub-screen {
+  display: none;
+  position: fixed; inset: 0; z-index: 300;
+  background: var(--bg); flex-direction: column;
+  overflow-y: auto;
+}
+.sub-screen.active { display: flex; }
+
+/* ── Toast ─────────────────────────────────────────────────── */
+#toast {
+  position: fixed; bottom: calc(var(--nav-h) + var(--safe-b) + 12px);
+  left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 100px; padding: 10px 20px; font-size: 14px;
+  opacity: 0; transition: all .25s; z-index: 500;
+  white-space: nowrap; pointer-events: none;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+#toast.error { background: #3a1515; border-color: var(--danger); color: var(--danger); }
+
+/* ── Modal ─────────────────────────────────────────────────── */
+#modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 400;
+  background: rgba(0,0,0,.7); align-items: flex-end;
+}
+#modal-overlay.active { display: flex; }
+#modal {
+  background: var(--surface); border-radius: var(--radius) var(--radius) 0 0;
+  padding: 24px 20px; width: 100%;
+  padding-bottom: calc(24px + var(--safe-b));
+}
+#modal h3 { font-size: 17px; font-weight: 600; margin-bottom: 8px; }
+#modal p { color: var(--text2); font-size: 14px; margin-bottom: 20px; }
+#modal .modal-btns { display: flex; gap: 10px; }
+#modal .modal-btns button { flex: 1; padding: 13px; border-radius: 100px; font-size: 15px; font-weight: 600; }
+#modal .btn-danger { background: var(--danger); color: #fff; }
+#modal .btn-cancel { background: var(--surface2); color: var(--text2); }
+
+/* ── Loading ───────────────────────────────────────────────── */
+.spinner {
+  width: 20px; height: 20px; border: 2px solid var(--border);
+  border-top-color: var(--accent); border-radius: 50%;
+  animation: spin .6s linear infinite; display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-screen {
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 16px; min-height: 200px;
+}
+
+/* ── Polo SVG ──────────────────────────────────────────────── */
+.polo { display: block; }
+
+/* ── Misc ──────────────────────────────────────────────────── */
+.mt8 { margin-top: 8px; }
+.text-sm { font-size: 13px; }
+.text-muted { color: var(--text2); }
+hr.sep { border: none; border-top: 1px solid var(--border); margin: 8px 20px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── SETUP ─────────────────────────────────────────────── -->
+  <div id="setup" class="screen no-nav" style="display:flex">
+    <div class="polo-big">
+      <svg class="polo" width="120" height="140" viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="90" rx="44" ry="46" fill="#3B5BFF"/>
+        <circle cx="60" cy="42" r="34" fill="#3B5BFF"/>
+        <circle cx="47" cy="38" r="10" fill="white"/>
+        <circle cx="73" cy="38" r="10" fill="white"/>
+        <circle cx="48" cy="39" r="5" fill="#0d0d0d"/>
+        <circle cx="74" cy="39" r="5" fill="#0d0d0d"/>
+        <circle cx="50" cy="37" r="2" fill="white"/>
+        <circle cx="76" cy="37" r="2" fill="white"/>
+        <path d="M 47 54 Q 60 64 73 54" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="18" cy="88" rx="12" ry="7" fill="#2a46e8" transform="rotate(-25 18 88)"/>
+        <ellipse cx="102" cy="88" rx="12" ry="7" fill="#2a46e8" transform="rotate(25 102 88)"/>
+        <ellipse cx="45" cy="128" rx="12" ry="13" fill="#2a46e8"/>
+        <ellipse cx="75" cy="128" rx="12" ry="13" fill="#2a46e8"/>
+      </svg>
+    </div>
+    <h1>Hola, soy Polo 👋</h1>
+    <p>Tu app personal de gastos.<br>Configuremos todo en un momento.</p>
+    <div class="setup-card">
+      <label>URL del Apps Script</label>
+      <input type="url" id="setup-url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocorrect="off" autocapitalize="off">
+      <label>Clave de acceso</label>
+      <input type="password" id="setup-key" placeholder="La clave que configuraste en el script" autocomplete="new-password">
+      <button class="btn-primary" id="setup-save">Guardar y conectar</button>
+      <div id="setup-error" style="color:var(--danger);font-size:13px;text-align:center;display:none"></div>
+    </div>
+  </div>
+
+  <!-- ── HOME ──────────────────────────────────────────────── -->
+  <div id="home" class="screen" style="display:none">
+    <div class="hero">
+      <div class="hero-top">
+        <div class="month-nav">
+          <button id="month-prev">‹</button>
+          <span class="month-label" id="month-label">Diciembre 2026</span>
+          <button id="month-next">›</button>
+        </div>
+        <button class="balance-eye" id="toggle-hide">👁</button>
+      </div>
+      <div class="balance-label">Saldo del mes</div>
+      <div class="balance-amount zero" id="balance-amount">$0,00</div>
+      <div class="balance-sub">
+        <div class="balance-sub-item"><div class="dot income"></div><span id="total-ingresos">$0</span></div>
+        <div class="balance-sub-item"><div class="dot expense"></div><span id="total-gastos">$0</span></div>
+      </div>
+    </div>
+
+    <div id="home-content">
+      <div class="loading-screen"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- ── ACTIVITY ───────────────────────────────────────────── -->
+  <div id="activity" class="screen" style="display:none">
+    <div class="search-bar">
+      <div class="search-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="search" id="search-input" placeholder="Buscar por categoría o nota…">
+      </div>
+      <div class="filter-pills">
+        <button class="pill active" data-filter="all">Todo</button>
+        <button class="pill" data-filter="gasto">Gastos</button>
+        <button class="pill" data-filter="ingreso">Ingresos</button>
+      </div>
+    </div>
+    <div id="activity-content">
+      <div class="loading-screen"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- ── MORE ──────────────────────────────────────────────── -->
+  <div id="more" class="screen" style="display:none">
+    <div style="padding: 20px 16px 8px; font-size: 22px; font-weight: 700;">Ajustes</div>
+    <div class="more-grid">
+      <div class="more-card" onclick="App.openSub('categorias')">
+        <div class="more-icon">🏷️</div>
+        <h3>Categorías</h3>
+        <p>Crear y editar</p>
+      </div>
+      <div class="more-card" onclick="App.openSub('medios')">
+        <div class="more-icon">💳</div>
+        <h3>Medios de pago</h3>
+        <p>Tarjetas y más</p>
+      </div>
+      <div class="more-card" onclick="App.openSub('fijos')">
+        <div class="more-icon">🔁</div>
+        <h3>Gastos fijos</h3>
+        <p>Se cargan solos</p>
+      </div>
+      <div class="more-card" onclick="App.openSub('cuotas')">
+        <div class="more-icon">📅</div>
+        <h3>Cuotas</h3>
+        <p>Pagos en cuotas</p>
+      </div>
+    </div>
+    <hr class="sep">
+    <div class="more-list">
+      <div class="more-list-item" onclick="App.openSub('config')">
+        <span class="more-list-icon">⚙️</span>
+        <span>Configuración API</span>
+        <span class="more-list-chevron">›</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── BOTTOM NAV ─────────────────────────────────────────── -->
+  <nav id="nav" style="display:none">
+    <button class="nav-btn active" data-screen="home">
+      <div class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </div>
+      Inicio
+    </button>
+    <button class="nav-btn" data-screen="activity">
+      <div class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>
+      </div>
+      Actividad
+    </button>
+    <button id="fab" onclick="App.openForm()">+</button>
+    <button class="nav-btn" data-screen="more">
+      <div class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+      </div>
+      Más
+    </button>
+  </nav>
+
+</div><!-- #app -->
+
+<!-- ── FORM OVERLAY ──────────────────────────────────────────── -->
+<div id="form-screen">
+  <div class="form-header">
+    <button class="btn-close" onclick="App.closeForm()">✕</button>
+    <span class="form-title" id="form-title">Nuevo gasto</span>
+    <button class="btn-save" id="form-save">Guardar</button>
+  </div>
+
+  <div class="toggle-pill">
+    <button id="toggle-gasto" class="active" onclick="App.setFormType('gasto')">Gasto</button>
+    <button id="toggle-ingreso" onclick="App.setFormType('ingreso')">Ingreso</button>
+  </div>
+
+  <div class="amount-block">
+    <span class="amount-currency">ARS $</span>
+    <input type="number" inputmode="decimal" class="amount-input" id="form-monto" placeholder="0" min="0" step="0.01">
+  </div>
+
+  <div class="form-fields">
+    <div>
+      <label>Categoría</label>
+      <select id="form-categoria"></select>
+    </div>
+    <div class="form-row">
+      <div>
+        <label>Medio de pago</label>
+        <select id="form-medio"></select>
+      </div>
+      <div>
+        <label>Fecha</label>
+        <input type="date" id="form-fecha">
+      </div>
+    </div>
+    <div>
+      <label>Nota <span style="color:var(--text2)">(opcional)</span></label>
+      <input type="text" id="form-nota" placeholder="Ej: almuerzo con compañeros">
+    </div>
+    <div id="form-delete-wrap" style="display:none; margin-top:8px;">
+      <button class="btn-secondary" id="form-delete" style="color:var(--danger);">Eliminar movimiento</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── SUB-SCREEN ────────────────────────────────────────────── -->
+<div id="sub-screen" class="sub-screen">
+  <div class="form-header">
+    <button class="btn-close" onclick="App.closeSub()">‹</button>
+    <span class="form-title" id="sub-title">Categorías</span>
+    <button class="btn-save" id="sub-add">+ Agregar</button>
+  </div>
+  <div id="sub-content" style="padding:12px;flex:1;overflow-y:auto;"></div>
+</div>
+
+<!-- ── TOAST ─────────────────────────────────────────────────── -->
+<div id="toast"></div>
+
+<!-- ── MODAL CONFIRM ─────────────────────────────────────────── -->
+<div id="modal-overlay">
+  <div id="modal">
+    <h3 id="modal-title">¿Eliminar?</h3>
+    <p id="modal-msg">Esta acción no se puede deshacer.</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="App.closeModal()">Cancelar</button>
+      <button class="btn-danger" id="modal-confirm">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────────────
+const CFG = {
+  get url()  { return localStorage.getItem('polo_url') || ''; },
+  get key()  { return localStorage.getItem('polo_key') || ''; },
+  get hide() { return localStorage.getItem('polo_hide') === '1'; },
+  set url(v) { localStorage.setItem('polo_url', v); },
+  set key(v) { localStorage.setItem('polo_key', v); },
+  set hide(v){ localStorage.setItem('polo_hide', v ? '1' : '0'); },
+  isReady()  { return !!(this.url && this.key); },
+};
+
+// ── STATE ───────────────────────────────────────────────────────
+const S = {
+  movimientos: [],
+  categorias: [],
+  mediosPago: [],
+  gastosFijos: [],
+  cuotas: [],
+  mesActual: arNow(),
+  filterType: 'all',
+  searchQ: '',
+  editingId: null,
+  formType: 'gasto',
+  currentScreen: 'home',
+  subMode: null,
+};
+
+// ── UTILS ───────────────────────────────────────────────────────
+function arNow() {
+  const d = new Date();
+  const ar = new Date(d.getTime() - 3 * 60 * 60 * 1000);
+  return { year: ar.getUTCFullYear(), month: ar.getUTCMonth() + 1 };
+}
+
+function arToday() {
+  const d = new Date();
+  const ar = new Date(d.getTime() - 3 * 60 * 60 * 1000);
+  return ar.toISOString().substring(0, 10);
+}
+
+function fmt(n) {
+  if (CFG.hide) return '••••';
+  return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n);
+}
+
+function fmtDate(str) {
+  if (!str) return '';
+  const [y, m, d] = str.split('-');
+  const months = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return `${parseInt(d)} ${months[parseInt(m)-1]}`;
+}
+
+function monthLabel(y, m) {
+  const months = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  return `${months[m-1]} ${y}`;
+}
+
+function monthRange(y, m) {
+  const desde = `${y}-${String(m).padStart(2,'0')}-01`;
+  const lastDay = new Date(y, m, 0).getDate();
+  const hasta = `${y}-${String(m).padStart(2,'0')}-${lastDay}`;
+  return { desde, hasta };
+}
+
+function getCatByName(nombre) {
+  return S.categorias.find(c => c.nombre === nombre) || { emoji: '📌', color: '#888' };
+}
+
+function poloSVG(w=80, h=94) {
+  return `<svg class="polo" width="${w}" height="${h}" viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="60" cy="90" rx="44" ry="46" fill="#3B5BFF"/>
+    <circle cx="60" cy="42" r="34" fill="#3B5BFF"/>
+    <circle cx="47" cy="38" r="10" fill="white"/>
+    <circle cx="73" cy="38" r="10" fill="white"/>
+    <circle cx="48" cy="39" r="5" fill="#0d0d0d"/>
+    <circle cx="74" cy="39" r="5" fill="#0d0d0d"/>
+    <circle cx="50" cy="37" r="2" fill="white"/>
+    <circle cx="76" cy="37" r="2" fill="white"/>
+    <path d="M 47 54 Q 60 64 73 54" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="18" cy="88" rx="12" ry="7" fill="#2a46e8" transform="rotate(-25 18 88)"/>
+    <ellipse cx="102" cy="88" rx="12" ry="7" fill="#2a46e8" transform="rotate(25 102 88)"/>
+    <ellipse cx="45" cy="128" rx="12" ry="13" fill="#2a46e8"/>
+    <ellipse cx="75" cy="128" rx="12" ry="13" fill="#2a46e8"/>
+  </svg>`;
+}
+
+// ── API ─────────────────────────────────────────────────────────
+const API = {
+  async call(params) {
+    if (!CFG.isReady()) throw new Error('Sin configuración');
+    const url = new URL(CFG.url);
+    url.searchParams.set('key', CFG.key);
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
+    }
+    const res = await fetch(url.toString(), { redirect: 'follow' });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    return data;
+  },
+  init()                    { return this.call({ action: 'init' }); },
+  getMovimientos(desde, hasta) { return this.call({ action: 'getMovimientos', desde, hasta }); },
+  addMovimiento(d)          { return this.call({ action: 'addMovimiento', ...d }); },
+  updateMovimiento(d)       { return this.call({ action: 'updateMovimiento', ...d }); },
+  deleteMovimiento(id)      { return this.call({ action: 'deleteMovimiento', id }); },
+  getCategorias()           { return this.call({ action: 'getCategorias' }); },
+  addCategoria(d)           { return this.call({ action: 'addCategoria', ...d }); },
+  updateCategoria(d)        { return this.call({ action: 'updateCategoria', ...d }); },
+  deleteCategoria(id)       { return this.call({ action: 'deleteCategoria', id }); },
+  getMediosPago()           { return this.call({ action: 'getMediosPago' }); },
+  addMedioPago(d)           { return this.call({ action: 'addMedioPago', ...d }); },
+  updateMedioPago(d)        { return this.call({ action: 'updateMedioPago', ...d }); },
+  deleteMedioPago(id)       { return this.call({ action: 'deleteMedioPago', id }); },
+  getGastosFijos()          { return this.call({ action: 'getGastosFijos' }); },
+  addGastoFijo(d)           { return this.call({ action: 'addGastoFijo', ...d }); },
+  updateGastoFijo(d)        { return this.call({ action: 'updateGastoFijo', ...d }); },
+  deleteGastoFijo(id)       { return this.call({ action: 'deleteGastoFijo', id }); },
+  getCuotas()               { return this.call({ action: 'getCuotas' }); },
+  addCuota(d)               { return this.call({ action: 'addCuota', ...d }); },
+  updateCuota(d)            { return this.call({ action: 'updateCuota', ...d }); },
+  deleteCuota(id)           { return this.call({ action: 'deleteCuota', id }); },
+  procesarRecurrentes()     { return this.call({ action: 'procesarRecurrentes' }); },
+};
+
+// ── TOAST ───────────────────────────────────────────────────────
+let toastTimer;
+function toast(msg, isError = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show' + (isError ? ' error' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.className = '', 2800);
+}
+
+// ── MODAL ───────────────────────────────────────────────────────
+function showModal(title, msg, onConfirm) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-msg').textContent = msg;
+  document.getElementById('modal-overlay').classList.add('active');
+  const btn = document.getElementById('modal-confirm');
+  btn.onclick = () => { App.closeModal(); onConfirm(); };
+}
+
+// ── ROUTER ──────────────────────────────────────────────────────
+function goTo(screen) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screen).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.screen === screen);
+  });
+  S.currentScreen = screen;
+  if (screen === 'home') renderHome();
+  if (screen === 'activity') renderActivity();
+}
+
+// ── RENDER HOME ─────────────────────────────────────────────────
+async function renderHome() {
+  const { year, month } = S.mesActual;
+  document.getElementById('month-label').textContent = monthLabel(year, month);
+
+  const { desde, hasta } = monthRange(year, month);
+  const movs = S.movimientos.filter(m => String(m.fecha) >= desde && String(m.fecha) <= hasta);
+
+  const ingresos = movs.filter(m => m.tipo === 'ingreso').reduce((s, m) => s + Number(m.monto), 0);
+  const gastos   = movs.filter(m => m.tipo === 'gasto').reduce((s, m) => s + Number(m.monto), 0);
+  const saldo    = ingresos - gastos;
+
+  const balEl = document.getElementById('balance-amount');
+  balEl.textContent = fmt(saldo);
+  balEl.className = 'balance-amount ' + (saldo > 0 ? 'positive' : saldo < 0 ? 'negative' : 'zero');
+  document.getElementById('total-ingresos').textContent = fmt(ingresos);
+  document.getElementById('total-gastos').textContent = fmt(gastos);
+
+  const container = document.getElementById('home-content');
+  const recent = [...movs].slice(0, 20);
+
+  if (recent.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        ${poloSVG(80, 94)}
+        <p>No hay movimientos en ${monthLabel(year, month)}.<br>¡Agregá el primero!</p>
+        <button class="btn-primary" onclick="App.openForm()">Agregar gasto</button>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="section-header">
+      <span class="section-title">Últimos movimientos</span>
+      <button class="section-link" onclick="goTo('activity')">Ver todo</button>
+    </div>
+    <div class="mov-list">${recent.map(movItem).join('')}</div>`;
+}
+
+function movItem(m) {
+  const cat = getCatByName(m.categoria);
+  const signo = m.tipo === 'gasto' ? '-' : '+';
+  return `<div class="mov-item" onclick="App.editMov('${m.id}')">
+    <div class="mov-emoji">${cat.emoji || '📌'}</div>
+    <div class="mov-info">
+      <div class="mov-cat">${m.categoria || 'Sin categoría'}</div>
+      <div class="mov-sub">${fmtDate(m.fecha)}${m.nota ? ' · ' + m.nota : ''}${m.medio_pago ? ' · ' + m.medio_pago : ''}</div>
+    </div>
+    <div class="mov-monto ${m.tipo}">${CFG.hide ? '••••' : signo + fmt(m.monto)}</div>
+  </div>`;
+}
+
+// ── RENDER ACTIVITY ─────────────────────────────────────────────
+function renderActivity() {
+  let movs = [...S.movimientos];
+  if (S.filterType !== 'all') movs = movs.filter(m => m.tipo === S.filterType);
+  if (S.searchQ) {
+    const q = S.searchQ.toLowerCase();
+    movs = movs.filter(m =>
+      (m.categoria || '').toLowerCase().includes(q) ||
+      (m.nota || '').toLowerCase().includes(q) ||
+      (m.medio_pago || '').toLowerCase().includes(q)
+    );
+  }
+
+  const container = document.getElementById('activity-content');
+  if (movs.length === 0) {
+    container.innerHTML = `<div class="empty-state">${poloSVG(70,82)}<p>Sin movimientos</p></div>`;
+    return;
+  }
+
+  // Agrupar por fecha
+  const byDate = {};
+  movs.forEach(m => {
+    const f = String(m.fecha);
+    if (!byDate[f]) byDate[f] = [];
+    byDate[f].push(m);
+  });
+
+  let html = '';
+  for (const fecha of Object.keys(byDate).sort().reverse()) {
+    const dayMovs = byDate[fecha];
+    const dayTotal = dayMovs.reduce((s, m) => s + (m.tipo === 'gasto' ? -1 : 1) * Number(m.monto), 0);
+    html += `<div class="section-header">
+      <span class="text-sm text-muted">${fmtDate(fecha)}</span>
+      <span class="text-sm" style="color:${dayTotal >= 0 ? 'var(--income)' : 'var(--expense)'}">${dayTotal >= 0 ? '+' : ''}${fmt(dayTotal)}</span>
+    </div>
+    <div class="mov-list">${dayMovs.map(movItem).join('')}</div>`;
+  }
+  container.innerHTML = html;
+}
+
+// ── FORM ────────────────────────────────────────────────────────
+function populateFormSelects(tipo) {
+  const catSel = document.getElementById('form-categoria');
+  const medSel = document.getElementById('form-medio');
+
+  const cats = S.categorias.filter(c => c.tipo === tipo);
+  catSel.innerHTML = cats.map(c => `<option value="${c.nombre}">${c.emoji} ${c.nombre}</option>`).join('');
+
+  medSel.innerHTML = S.mediosPago.map(m => `<option value="${m.nombre}">${m.emoji} ${m.nombre}</option>`).join('');
+}
+
+// ── SUB-SCREENS (categorías, medios, fijos, cuotas, config) ─────
+const SubScreens = {
+  async categorias() {
+    document.getElementById('sub-title').textContent = 'Categorías';
+    document.getElementById('sub-add').onclick = () => SubScreens.addCategoria();
+    const content = document.getElementById('sub-content');
+    const cats = S.categorias;
+    if (!cats.length) { content.innerHTML = '<p class="text-muted text-sm" style="padding:16px">No hay categorías</p>'; return; }
+    content.innerHTML = cats.map(c => `
+      <div class="mov-item" style="margin-bottom:4px;" onclick="SubScreens.editCategoria('${c.id}')">
+        <div class="mov-emoji">${c.emoji}</div>
+        <div class="mov-info">
+          <div class="mov-cat">${c.nombre}</div>
+          <div class="mov-sub">${c.tipo}</div>
+        </div>
+        <span style="color:var(--text2)">›</span>
+      </div>`).join('');
+  },
+
+  async medios() {
+    document.getElementById('sub-title').textContent = 'Medios de pago';
+    document.getElementById('sub-add').onclick = () => SubScreens.addMedio();
+    const content = document.getElementById('sub-content');
+    content.innerHTML = S.mediosPago.map(m => `
+      <div class="mov-item" style="margin-bottom:4px;" onclick="SubScreens.editMedio('${m.id}')">
+        <div class="mov-emoji">${m.emoji}</div>
+        <div class="mov-info"><div class="mov-cat">${m.nombre}</div></div>
+        <span style="color:var(--text2)">›</span>
+      </div>`).join('');
+  },
+
+  async fijos() {
+    document.getElementById('sub-title').textContent = 'Gastos fijos';
+    document.getElementById('sub-add').onclick = () => SubScreens.addFijo();
+    const content = document.getElementById('sub-content');
+    if (!S.gastosFijos.length) {
+      content.innerHTML = `<div class="empty-state" style="padding:32px 0">${poloSVG(60,70)}<p>Sin gastos fijos todavía</p><button class="btn-primary" style="max-width:200px" onclick="SubScreens.addFijo()">Agregar</button></div>`;
+      return;
+    }
+    content.innerHTML = S.gastosFijos.map(g => `
+      <div class="mov-item" style="margin-bottom:4px;" onclick="SubScreens.editFijo('${g.id}')">
+        <div class="mov-emoji">🔁</div>
+        <div class="mov-info">
+          <div class="mov-cat">${g.nombre}</div>
+          <div class="mov-sub">Día ${g.dia_del_mes} · ${g.categoria} · ${String(g.activo).toUpperCase() === 'TRUE' ? 'Activo' : 'Inactivo'}</div>
+        </div>
+        <div class="mov-monto gasto">-${fmt(g.monto)}</div>
+      </div>`).join('');
+  },
+
+  async cuotas() {
+    document.getElementById('sub-title').textContent = 'Cuotas';
+    document.getElementById('sub-add').onclick = () => SubScreens.addCuota();
+    const content = document.getElementById('sub-content');
+    if (!S.cuotas.length) {
+      content.innerHTML = `<div class="empty-state" style="padding:32px 0">${poloSVG(60,70)}<p>Sin cuotas cargadas</p><button class="btn-primary" style="max-width:200px" onclick="SubScreens.addCuota()">Agregar</button></div>`;
+      return;
+    }
+    content.innerHTML = S.cuotas.map(c => `
+      <div class="mov-item" style="margin-bottom:4px;" onclick="SubScreens.editCuota('${c.id}')">
+        <div class="mov-emoji">📅</div>
+        <div class="mov-info">
+          <div class="mov-cat">${c.nombre}</div>
+          <div class="mov-sub">Cuota ${c.cuota_actual}/${c.total_cuotas} · ${fmt(c.monto_cuota)}/mes</div>
+        </div>
+        <span style="color:var(--text2)">›</span>
+      </div>`).join('');
+  },
+
+  config() {
+    document.getElementById('sub-title').textContent = 'Configuración';
+    document.getElementById('sub-add').style.display = 'none';
+    document.getElementById('sub-content').innerHTML = `
+      <div class="setup-card" style="margin:0;border-radius:var(--radius)">
+        <label>URL del Apps Script</label>
+        <input type="url" id="cfg-url" value="${CFG.url}" placeholder="https://script.google.com/...">
+        <label>Clave de acceso</label>
+        <input type="password" id="cfg-key" value="${CFG.key}" placeholder="••••••">
+        <button class="btn-primary" id="cfg-save">Guardar</button>
+      </div>`;
+    document.getElementById('cfg-save').onclick = async () => {
+      const url = document.getElementById('cfg-url').value.trim();
+      const key = document.getElementById('cfg-key').value.trim();
+      if (!url || !key) return toast('Completá los dos campos', true);
+      CFG.url = url; CFG.key = key;
+      try {
+        await API.init();
+        toast('Configuración guardada ✓');
+        App.closeSub();
+        await loadData();
+      } catch(e) { toast('Error: ' + e.message, true); }
+    };
+  },
+
+  // Helpers para agregar/editar items
+  async addCategoria() {
+    const nombre = prompt('Nombre de la categoría');
+    if (!nombre) return;
+    const emoji = prompt('Emoji', '📌') || '📌';
+    const tipo = confirm('¿Es para gastos? (Cancelar = ingreso)') ? 'gasto' : 'ingreso';
+    try {
+      await API.addCategoria({ nombre, emoji, tipo });
+      S.categorias = await API.getCategorias();
+      SubScreens.categorias();
+      toast('Categoría agregada ✓');
+    } catch(e) { toast(e.message, true); }
+  },
+  async editCategoria(id) {
+    const cat = S.categorias.find(c => c.id === id);
+    if (!cat) return;
+    showModal('Eliminar categoría', `¿Eliminar "${cat.nombre}"?`, async () => {
+      try {
+        await API.deleteCategoria(id);
+        S.categorias = await API.getCategorias();
+        SubScreens.categorias();
+        toast('Eliminada ✓');
+      } catch(e) { toast(e.message, true); }
+    });
+  },
+  async addMedio() {
+    const nombre = prompt('Nombre del medio de pago');
+    if (!nombre) return;
+    const emoji = prompt('Emoji', '💳') || '💳';
+    try {
+      await API.addMedioPago({ nombre, emoji });
+      S.mediosPago = await API.getMediosPago();
+      SubScreens.medios();
+      toast('Medio agregado ✓');
+    } catch(e) { toast(e.message, true); }
+  },
+  async editMedio(id) {
+    const med = S.mediosPago.find(m => m.id === id);
+    if (!med) return;
+    showModal('Eliminar medio', `¿Eliminar "${med.nombre}"?`, async () => {
+      try {
+        await API.deleteMedioPago(id);
+        S.mediosPago = await API.getMediosPago();
+        SubScreens.medios();
+        toast('Eliminado ✓');
+      } catch(e) { toast(e.message, true); }
+    });
+  },
+  async addFijo() {
+    const nombre = prompt('Nombre del gasto fijo');
+    if (!nombre) return;
+    const monto = parseFloat(prompt('Monto mensual'));
+    if (!monto) return;
+    const dia = parseInt(prompt('Día del mes (1-28)', '1')) || 1;
+    const cats = S.categorias.filter(c => c.tipo === 'gasto').map(c => c.nombre);
+    const catIdx = cats.length === 1 ? 0 : parseInt(prompt('Categoría:\n' + cats.map((c,i) => `${i}: ${c}`).join('\n'))) || 0;
+    const categoria = cats[catIdx] || cats[0] || '';
+    const meds = S.mediosPago.map(m => m.nombre);
+    const medIdx = meds.length === 1 ? 0 : parseInt(prompt('Medio de pago:\n' + meds.map((m,i) => `${i}: ${m}`).join('\n'))) || 0;
+    const medio_pago = meds[medIdx] || meds[0] || '';
+    try {
+      await API.addGastoFijo({ nombre, monto, dia_del_mes: dia, categoria, medio_pago });
+      S.gastosFijos = await API.getGastosFijos();
+      SubScreens.fijos();
+      toast('Gasto fijo agregado ✓');
+    } catch(e) { toast(e.message, true); }
+  },
+  async editFijo(id) {
+    const gf = S.gastosFijos.find(g => g.id === id);
+    if (!gf) return;
+    showModal('Eliminar gasto fijo', `¿Eliminar "${gf.nombre}"?`, async () => {
+      try {
+        await API.deleteGastoFijo(id);
+        S.gastosFijos = await API.getGastosFijos();
+        SubScreens.fijos();
+        toast('Eliminado ✓');
+      } catch(e) { toast(e.message, true); }
+    });
+  },
+  async addCuota() {
+    const nombre = prompt('Descripción (ej: Notebook 12 cuotas)');
+    if (!nombre) return;
+    const monto_cuota = parseFloat(prompt('Monto por cuota'));
+    if (!monto_cuota) return;
+    const total_cuotas = parseInt(prompt('Total de cuotas')) || 1;
+    const cats = S.categorias.filter(c => c.tipo === 'gasto').map(c => c.nombre);
+    const catIdx = cats.length === 1 ? 0 : parseInt(prompt('Categoría:\n' + cats.map((c,i) => `${i}: ${c}`).join('\n'))) || 0;
+    const categoria = cats[catIdx] || cats[0] || '';
+    const meds = S.mediosPago.map(m => m.nombre);
+    const medIdx = meds.length === 1 ? 0 : parseInt(prompt('Medio de pago:\n' + meds.map((m,i) => `${i}: ${m}`).join('\n'))) || 0;
+    const medio_pago = meds[medIdx] || meds[0] || '';
+    try {
+      await API.addCuota({ nombre, monto_cuota, total_cuotas, categoria, medio_pago, fecha_inicio: arToday() });
+      S.cuotas = await API.getCuotas();
+      SubScreens.cuotas();
+      toast('Cuota agregada ✓');
+    } catch(e) { toast(e.message, true); }
+  },
+  async editCuota(id) {
+    const c = S.cuotas.find(x => x.id === id);
+    if (!c) return;
+    showModal('Eliminar cuota', `¿Eliminar "${c.nombre}"?`, async () => {
+      try {
+        await API.deleteCuota(id);
+        S.cuotas = await API.getCuotas();
+        SubScreens.cuotas();
+        toast('Eliminada ✓');
+      } catch(e) { toast(e.message, true); }
+    });
+  },
+};
+
+// ── APP ─────────────────────────────────────────────────────────
+const App = {
+  openForm(tipo) {
+    S.editingId = null;
+    S.formType = tipo || 'gasto';
+    document.getElementById('form-title').textContent = 'Nuevo ' + S.formType;
+    document.getElementById('form-monto').value = '';
+    document.getElementById('form-nota').value = '';
+    document.getElementById('form-fecha').value = arToday();
+    document.getElementById('form-delete-wrap').style.display = 'none';
+    document.getElementById('toggle-gasto').classList.toggle('active', S.formType === 'gasto');
+    document.getElementById('toggle-ingreso').classList.toggle('active', S.formType === 'ingreso');
+    populateFormSelects(S.formType);
+    document.getElementById('form-screen').classList.add('active');
+    document.getElementById('form-monto').focus();
+  },
+
+  editMov(id) {
+    const m = S.movimientos.find(x => x.id === id);
+    if (!m) return;
+    S.editingId = id;
+    S.formType = m.tipo;
+    document.getElementById('form-title').textContent = 'Editar ' + m.tipo;
+    document.getElementById('form-monto').value = m.monto;
+    document.getElementById('form-nota').value = m.nota || '';
+    document.getElementById('form-fecha').value = m.fecha;
+    document.getElementById('form-delete-wrap').style.display = 'block';
+    document.getElementById('toggle-gasto').classList.toggle('active', m.tipo === 'gasto');
+    document.getElementById('toggle-ingreso').classList.toggle('active', m.tipo === 'ingreso');
+    populateFormSelects(m.tipo);
+    document.getElementById('form-categoria').value = m.categoria;
+    document.getElementById('form-medio').value = m.medio_pago;
+    document.getElementById('form-screen').classList.add('active');
+  },
+
+  closeForm() {
+    document.getElementById('form-screen').classList.remove('active');
+    S.editingId = null;
+  },
+
+  setFormType(tipo) {
+    S.formType = tipo;
+    document.getElementById('toggle-gasto').classList.toggle('active', tipo === 'gasto');
+    document.getElementById('toggle-ingreso').classList.toggle('active', tipo === 'ingreso');
+    document.getElementById('form-title').textContent = (S.editingId ? 'Editar ' : 'Nuevo ') + tipo;
+    populateFormSelects(tipo);
+  },
+
+  async saveForm() {
+    const monto = parseFloat(document.getElementById('form-monto').value);
+    if (!monto || monto <= 0) return toast('Ingresá un monto válido', true);
+    const data = {
+      tipo: S.formType,
+      monto,
+      categoria: document.getElementById('form-categoria').value,
+      medio_pago: document.getElementById('form-medio').value,
+      nota: document.getElementById('form-nota').value.trim(),
+      fecha: document.getElementById('form-fecha').value,
+    };
+    const btn = document.getElementById('form-save');
+    btn.textContent = '...'; btn.disabled = true;
+    try {
+      if (S.editingId) {
+        await API.updateMovimiento({ id: S.editingId, ...data });
+        const idx = S.movimientos.findIndex(m => m.id === S.editingId);
+        if (idx >= 0) S.movimientos[idx] = { ...S.movimientos[idx], ...data };
+        toast('Guardado ✓');
+      } else {
+        const res = await API.addMovimiento(data);
+        S.movimientos.unshift({ id: res.id, ...data, fuente: 'manual', fuente_id: '', created_at: '' });
+        toast('Agregado ✓');
+      }
+      App.closeForm();
+      if (S.currentScreen === 'home') renderHome();
+      if (S.currentScreen === 'activity') renderActivity();
+    } catch(e) { toast(e.message, true); }
+    finally { btn.textContent = 'Guardar'; btn.disabled = false; }
+  },
+
+  async deleteMov() {
+    if (!S.editingId) return;
+    showModal('Eliminar movimiento', 'Esta acción no se puede deshacer.', async () => {
+      try {
+        await API.deleteMovimiento(S.editingId);
+        S.movimientos = S.movimientos.filter(m => m.id !== S.editingId);
+        App.closeForm();
+        if (S.currentScreen === 'home') renderHome();
+        if (S.currentScreen === 'activity') renderActivity();
+        toast('Eliminado ✓');
+      } catch(e) { toast(e.message, true); }
+    });
+  },
+
+  openSub(mode) {
+    S.subMode = mode;
+    document.getElementById('sub-screen').classList.add('active');
+    document.getElementById('sub-add').style.display = '';
+    SubScreens[mode]();
+  },
+
+  closeSub() {
+    document.getElementById('sub-screen').classList.remove('active');
+    document.getElementById('sub-add').style.display = '';
+    S.subMode = null;
+  },
+
+  closeModal() {
+    document.getElementById('modal-overlay').classList.remove('active');
+  },
+};
+
+// ── DATA LOAD ───────────────────────────────────────────────────
+async function loadData() {
+  try {
+    const [cats, meds, fijos, cuotas] = await Promise.all([
+      API.getCategorias(),
+      API.getMediosPago(),
+      API.getGastosFijos(),
+      API.getCuotas(),
+    ]);
+    S.categorias = cats;
+    S.mediosPago = meds;
+    S.gastosFijos = fijos;
+    S.cuotas = cuotas;
+
+    // Cargar movimientos de los últimos 3 meses para tener contexto en Activity
+    const { year, month } = S.mesActual;
+    const desde = `${month <= 3 ? year - 1 : year}-${String(month <= 3 ? month + 9 : month - 3).padStart(2,'0')}-01`;
+    const hasta = `${year}-12-31`;
+    S.movimientos = await API.getMovimientos(desde, hasta);
+
+    // Procesar recurrentes silenciosamente
+    API.procesarRecurrentes().then(() => {
+      API.getMovimientos(desde, hasta).then(movs => {
+        const added = movs.length > S.movimientos.length;
+        S.movimientos = movs;
+        if (added) { renderHome(); if (S.currentScreen === 'activity') renderActivity(); }
+      });
+    }).catch(() => {});
+
+    renderHome();
+    if (S.currentScreen === 'activity') renderActivity();
+  } catch(e) {
+    toast('Error al cargar datos: ' + e.message, true);
+  }
+}
+
+// ── INIT ────────────────────────────────────────────────────────
+async function init() {
+  // Service Worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  // Nav clicks
+  document.querySelectorAll('.nav-btn[data-screen]').forEach(btn => {
+    btn.addEventListener('click', () => goTo(btn.dataset.screen));
+  });
+
+  // Filter pills
+  document.querySelectorAll('.pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      S.filterType = pill.dataset.filter;
+      renderActivity();
+    });
+  });
+
+  // Search
+  document.getElementById('search-input').addEventListener('input', e => {
+    S.searchQ = e.target.value;
+    renderActivity();
+  });
+
+  // Month nav
+  document.getElementById('month-prev').addEventListener('click', () => {
+    let { year, month } = S.mesActual;
+    month--; if (month < 1) { month = 12; year--; }
+    S.mesActual = { year, month };
+    renderHome();
+  });
+  document.getElementById('month-next').addEventListener('click', () => {
+    let { year, month } = S.mesActual;
+    const now = arNow();
+    if (year === now.year && month === now.month) return;
+    month++; if (month > 12) { month = 1; year++; }
+    S.mesActual = { year, month };
+    renderHome();
+  });
+
+  // Hide balance
+  document.getElementById('toggle-hide').addEventListener('click', () => {
+    CFG.hide = !CFG.hide;
+    document.getElementById('toggle-hide').textContent = CFG.hide ? '🙈' : '👁';
+    renderHome();
+    if (S.currentScreen === 'activity') renderActivity();
+  });
+  document.getElementById('toggle-hide').textContent = CFG.hide ? '🙈' : '👁';
+
+  // Form save/delete
+  document.getElementById('form-save').addEventListener('click', () => App.saveForm());
+  document.getElementById('form-delete').addEventListener('click', () => App.deleteMov());
+
+  // Modal overlay close
+  document.getElementById('modal-overlay').addEventListener('click', e => {
+    if (e.target === document.getElementById('modal-overlay')) App.closeModal();
+  });
+
+  // Setup screen
+  if (!CFG.isReady()) {
+    document.getElementById('setup').style.display = 'flex';
+    document.getElementById('nav').style.display = 'none';
+    document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
+
+    document.getElementById('setup-save').addEventListener('click', async () => {
+      const url = document.getElementById('setup-url').value.trim();
+      const key = document.getElementById('setup-key').value.trim();
+      if (!url || !key) {
+        document.getElementById('setup-error').textContent = 'Completá los dos campos';
+        document.getElementById('setup-error').style.display = 'block';
+        return;
+      }
+      const btn = document.getElementById('setup-save');
+      btn.textContent = 'Conectando...'; btn.disabled = true;
+      CFG.url = url; CFG.key = key;
+      try {
+        await API.init();
+        document.getElementById('setup').style.display = 'none';
+        document.getElementById('nav').style.display = '';
+        document.querySelectorAll('.screen').forEach(s => s.style.display = '');
+        goTo('home');
+        await loadData();
+      } catch(e) {
+        CFG.url = ''; CFG.key = '';
+        document.getElementById('setup-error').textContent = 'No se pudo conectar: ' + e.message;
+        document.getElementById('setup-error').style.display = 'block';
+        btn.textContent = 'Guardar y conectar'; btn.disabled = false;
+      }
+    });
+    return;
+  }
+
+  // App normal
+  goTo('home');
+  await loadData();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
